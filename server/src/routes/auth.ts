@@ -8,6 +8,7 @@ import { HttpError } from "../lib/errors.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { signAccessToken } from "../lib/tokens.js";
 import { currentUserId, requireAuth } from "../middleware/auth.js";
+import { joinDefaultRoom } from "../modules/rooms.js";
 import { createUser, findUserById, findUserByUsername, toPublic } from "../modules/users.js";
 
 const username = z
@@ -51,6 +52,7 @@ export function createAuthRouter(db: Db) {
       displayName: input.displayName,
       passwordHash: await hashPassword(input.password),
     });
+    joinDefaultRoom(db, user.id);
 
     const body: AuthResponse = { user, token: await signAccessToken(user.id) };
     res.status(201).json(body);
