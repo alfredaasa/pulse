@@ -3,13 +3,17 @@ import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext";
-import { routes } from "../routes";
+import type { ChatSocket } from "../realtime/SocketProvider";
+import { createRoutes } from "../routes";
 
-export function renderApp(path = "/") {
+export function renderApp(path = "/", options: { socket?: ChatSocket } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const socket = options.socket;
+  const router = createMemoryRouter(createRoutes(socket ? () => socket : undefined), {
+    initialEntries: [path],
+  });
 
   render(
     <QueryClientProvider client={queryClient}>
