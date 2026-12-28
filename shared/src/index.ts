@@ -86,6 +86,8 @@ export interface ServerToClientEvents {
   "typing:update": (payload: TypingPayload) => void;
   "room:member-joined": (payload: { roomId: string; user: PublicUser; memberCount: number }) => void;
   "room:member-left": (payload: { roomId: string; userId: string; memberCount: number }) => void;
+  /** Sent to every member of a room when it gets a new message, so unread badges stay current. */
+  "room:activity": (payload: { roomId: string; authorId: string; at: string }) => void;
 }
 
 export interface ClientToServerEvents {
