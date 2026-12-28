@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22.x, 24.x, 26.x]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: Build + boot
+    runs-on: ubuntu-latest
+    env:
+      JWT_SECRET: ci-only-secret-not-for-production
+      DATABASE_PATH: ${{ github.workspace }}/data/ci.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Boot the compiled server
+        run: |
+          node server/dist/index.js > server.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fs http://localhost:4100/api/health; then exit 0; fi
+            sleep 1
+          done
+          cat server.log
+          exit 1
